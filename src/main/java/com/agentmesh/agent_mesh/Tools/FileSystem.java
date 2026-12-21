@@ -1,183 +1,287 @@
+
 package com.agentmesh.agent_mesh.Tools;
 
+import com.agentmesh.agent_mesh.Service.userWorkspace;
 import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 public class FileSystem {
-    private final Path fileRoot;
 
-    public FileSystem(
-            @Value("${agent.filesystem.workspace}") String workspace) {
-        this.fileRoot = Path.of(workspace)
-                .toAbsolutePath()
-                .normalize();
+    private final userWorkspace workspaceService;
+
+    private static final long MAX_FILE_SIZE = 1024 * 1024;
+    private static final int MAX_RESULTS = 200;
+    private static final int MAX_SEARCH_ENTRIES = 2000;
+
+    public FileSystem(userWorkspace workspaceService) {
+        this.workspaceService = workspaceService;
     }
 
     @Tool(description = "List files and folders inside the current workspace")
     public String listFiles() {
-        try {
-            return Files.walk(fileRoot, 3)
-                    .filter(path -> !path.equals(fileRoot))
-                    .filter(path -> !path.toString().contains(".git"))
-                    .filter(path -> !path.toString().contains("target"))
-                    .filter(path -> !path.toString().contains(".idea"))
-                    .map(path -> fileRoot.relativize(path).toString())
-                    .collect(Collectors.joining("\n"));
 
-        } catch (IOException e) {
-            return "Error listing files: " + e.getMessage();
+        try {
+            Path fileRoot = workspaceService.getUserWorkspace();
+
+            try (Stream<Path> paths = Files.walk(fileRoot, 3)) {
+
+                return paths
+                        .limit(MAX_SEARCH_ENTRIES)
+                        .filter(path -> !path.equals(fileRoot))
+                        .filter(path -> !isIgnored(fileRoot, path))
+                        .filter(path -> isSafePath(fileRoot, path))
+                        .limit(MAX_RESULTS)
+                        .map(path -> fileRoot.relativize(path).toString())
+                        .collect(Collectors.joining("\n"));
+            }
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to list workspace files";
         }
     }
 
     @Tool(description = "Read the contents of a file inside the workspace")
     public String readFile(String filePath) {
+
         try {
-            Path path = resolvePath(filePath);
-            if (!Files.exists(path)) {
-                return "File not found: " + filePath;
+            Path path = workspaceService.resolvePath(filePath);
+
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                return "File not found or invalid file";
             }
-            if (!Files.isRegularFile(path)) {
-                return "The path is not a file: " + filePath;
+
+            if (Files.size(path) > MAX_FILE_SIZE) {
+                return "File exceeds maximum allowed size";
             }
+
             return Files.readString(path);
 
-        } catch (IOException e) {
-            return "Error reading file: " + e.getMessage();
+        } catch (IOException | SecurityException e) {
+            return "Unable to read file: access denied or invalid path";
         }
     }
 
-    @Tool(description = "Search source files in the workspace for a class, method, variable, or text")
+    @Tool(description = "Search source files in the workspace for text")
     public String searchFiles(String searchItem) {
-        try {
-            return Files.walk(fileRoot)
-                    .filter(Files::isRegularFile)
-                    .filter(path -> !path.toString().contains(".git"))
-                    .filter(path -> !path.toString().contains("target"))
-                    .filter(path -> {
-                        try {
-                            return Files.readString(path).contains(searchItem);
-                        } catch (IOException e) {
-                            return false;
-                        }
-                    })
-                    .map(path -> fileRoot.relativize(path).toString())
-                    .collect(Collectors.joining("\n"));
 
-        } catch (IOException e) {
-            return "Error searching workspace: " + e.getMessage();
+        if (searchItem == null || searchItem.isBlank()) {
+            return "Search text cannot be empty";
+        }
+
+        try {
+            Path fileRoot = workspaceService.getUserWorkspace();
+
+            try (Stream<Path> paths = Files.walk(fileRoot, 10)) {
+
+                return paths
+                        .limit(MAX_SEARCH_ENTRIES)
+                        .filter(path -> !isIgnored(fileRoot, path))
+                        .filter(path -> Files.isRegularFile(
+                                path, LinkOption.NOFOLLOW_LINKS))
+                        .filter(path -> isSafePath(fileRoot, path))
+                        .filter(path -> containsText(path, searchItem))
+                        .limit(MAX_RESULTS)
+                        .map(path -> fileRoot.relativize(path).toString())
+                        .collect(Collectors.joining("\n"));
+            }
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to search workspace";
         }
     }
 
-    @Tool(description = "Create a directory")
+    @Tool(description = "Create a directory inside the workspace")
     public String createDirectory(String directoryPath) {
+
         try {
-            Path path = resolvePath(directoryPath);
-            Files.createDirectory(path);
-            return "Directory created " + directoryPath;
-        } catch (SecurityException e) {
-            return e.getMessage();
-        } catch (IOException e) {
-            return "Error creating directory: " + e.getMessage();
+            Path path = workspaceService.resolvePath(directoryPath);
+
+            Files.createDirectories(path);
+
+            return "Directory created: " + directoryPath;
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to create directory";
         }
     }
 
-    @Tool(description = "Create or replace a file")
+    @Tool(description = "Create or replace a file inside the workspace")
     public String writeFile(String filePath, String content) {
+
         try {
-            Path path = resolvePath(filePath);
-            if (path.getParent() != null) {
-                Files.createDirectories(path.getParent());
+            if (content == null) {
+                return "Content cannot be null";
             }
+
+            if (content.getBytes(StandardCharsets.UTF_8).length
+                    > MAX_FILE_SIZE) {
+                return "Content exceeds maximum allowed size";
+            }
+
+            Path path = workspaceService.resolvePath(filePath);
+
+            Files.createDirectories(path.getParent());
+
+            path = workspaceService.resolvePath(filePath);
+
             Files.writeString(path, content);
-            return "File written :" + filePath;
-        } catch (SecurityException e) {
-            return e.getMessage();
-        } catch (IOException e) {
-            return "Error writing file: " + e.getMessage();
+
+            return "File written: " + filePath;
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to write file: access denied or invalid path";
         }
     }
 
-    @Tool(description = "Edit specific test in the existing file")
-    public String editFile(String filePath, String oldText, String newText) {
+    @Tool(description = "Edit specific text in an existing workspace file")
+    public String editFile(
+            String filePath,
+            String oldText,
+            String newText) {
+
         try {
-            Path path = resolvePath(filePath);
-            if (!Files.exists(path)) {
-                return "File not found: " + filePath;
+            if (oldText == null || oldText.isEmpty() || newText == null) {
+                return "Invalid replacement text";
             }
-            if (!Files.isRegularFile(path)) {
-                return "The path is not a file: " + filePath;
+
+            Path path = workspaceService.resolvePath(filePath);
+
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                return "File not found or invalid file";
             }
+
+            if (Files.size(path) > MAX_FILE_SIZE) {
+                return "File exceeds maximum allowed size";
+            }
+
             String content = Files.readString(path);
+
             if (!content.contains(oldText)) {
-                return "The specified text was not found :" + filePath;
+                return "Specified text was not found";
             }
+
+            long resultLength = content.length();
+            int position = 0;
+
+            while ((position = content.indexOf(oldText, position)) != -1) {
+
+                resultLength +=
+                        (long) newText.length() - oldText.length();
+
+                if (resultLength > MAX_FILE_SIZE) {
+                    return "Updated file exceeds maximum allowed size";
+                }
+
+                position += oldText.length();
+            }
+
             String updatedContent = content.replace(oldText, newText);
+
+            if (updatedContent.getBytes(StandardCharsets.UTF_8).length
+                    > MAX_FILE_SIZE) {
+                return "Updated file exceeds maximum allowed size";
+            }
+
+            path = workspaceService.resolvePath(filePath);
+
             Files.writeString(path, updatedContent);
-            return "File editing successfully: " + filePath;
-        } catch (SecurityException e) {
-            return e.getMessage();
-        } catch (IOException e) {
-            return "Error editing file: " + e.getMessage();
+
+            return "File edited successfully: " + filePath;
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to edit file: access denied or invalid path";
         }
     }
 
-    @Tool(description = "Delete file inside a workspace")
+    @Tool(description = "Delete a file inside the workspace")
     public String deleteFile(String filePath) {
+
         try {
-            Path path = resolvePath(filePath);
-            if (!Files.exists(path)) {
-                return "File not found :" + filePath;
+            Path path = workspaceService.resolvePath(filePath);
+
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                return "File not found or invalid file";
             }
-            if (!Files.isRegularFile(path)) {
-                return "The path is not a file: " + filePath;
-            }
+
             Files.delete(path);
+
             return "File deleted successfully: " + filePath;
-        } catch (SecurityException e) {
-            return e.getMessage();
-        } catch (IOException e) {
-            return "Error deleting file: " + e.getMessage();
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to delete file";
         }
     }
 
-    @Tool(description = "Delete directory inside the workspace")
+    @Tool(description = "Delete an empty directory inside the workspace")
     public String deleteDirectory(String filePath) {
+
         try {
-            Path path = resolvePath(filePath);
-            if (!Files.exists(path)) {
-                return "File not found: " + filePath;
+            Path path = workspaceService.resolvePath(filePath);
+
+            if (!Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+                return "Directory not found or invalid directory";
             }
-            if (!Files.isDirectory(path)) {
-                return "The path is not a directory: " + filePath;
-            }
+
             Files.delete(path);
+
             return "Directory deleted successfully: " + filePath;
-        } catch (SecurityException e) {
-            return e.getMessage();
-        } catch (IOException e) {
-            return "Error deleting directory: " + e.getMessage();
+
+        } catch (IOException | SecurityException e) {
+            return "Unable to delete directory: access denied or directory not empty";
         }
     }
 
-    private Path resolvePath(String filePath) {
-        Path path = Path.of(filePath);
-        if (!path.isAbsolute()) {
-            path = fileRoot.resolve(filePath);
+    private boolean containsText(Path path, String searchItem) {
+
+        try {
+            if (Files.size(path) > MAX_FILE_SIZE) {
+                return false;
+            }
+
+            return Files.readString(path).contains(searchItem);
+
+        } catch (IOException e) {
+            return false;
         }
-        path = path.toAbsolutePath().normalize();
-        if (!path.startsWith(fileRoot)) {
-            throw new SecurityException(
-                    "Access denied: path is outside the workspace path:"
-            );
+    }
+
+    private boolean isSafePath(Path root, Path path) {
+
+        try {
+            workspaceService.resolvePath(
+                    root.relativize(path).toString());
+
+            return true;
+
+        } catch (IOException | SecurityException e) {
+            return false;
         }
-        return path;
+    }
+
+    private boolean isIgnored(Path root, Path path) {
+
+        for (Path part : root.relativize(path)) {
+
+            String name = part.toString();
+
+            if (name.equals(".git") ||
+                    name.equals("target") ||
+                    name.equals(".idea") ||
+                    name.equals("node_modules")) {
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }
-

@@ -18,13 +18,60 @@ import {
 } from './services/api';
 import './App.css';
 
+function clearStoredAuth() {
+  localStorage.removeItem('agentMeshToken');
+  localStorage.removeItem('agentMeshEmail');
+  localStorage.removeItem('agent_mesh_user');
+
+  sessionStorage.removeItem('agentMeshToken');
+  sessionStorage.removeItem('agentMeshEmail');
+}
+
+function getValidAuthToken() {
+  const token =
+    localStorage.getItem('agentMeshToken') ||
+    sessionStorage.getItem('agentMeshToken');
+
+  if (!token) {
+    clearStoredAuth();
+    return null;
+  }
+
+  try {
+    const parts = token.split('.');
+
+    if (parts.length !== 3) {
+      throw new Error('Invalid JWT format');
+    }
+
+    const payloadPart = parts[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
+    const payload = JSON.parse(
+      atob(payloadPart.padEnd(
+        Math.ceil(payloadPart.length / 4) * 4,
+        '='
+      ))
+    );
+
+    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
+      clearStoredAuth();
+      return null;
+    }
+
+    return token;
+
+  } catch {
+    clearStoredAuth();
+    return null;
+  }
+}
+
 export default function App() {
   // Screen state: 'landing' or 'app'
   const [currentScreen, setCurrentScreen] = useState(() => {
-    const token =
-      localStorage.getItem('agentMeshToken') ||
-      sessionStorage.getItem('agentMeshToken');
-
+    const token = getValidAuthToken();
     const savedUser = localStorage.getItem('agent_mesh_user');
 
     return token && savedUser ? 'app' : 'landing';
@@ -35,14 +82,38 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
   const [user, setUser] = useState(() => {
     try {
+      if (!getValidAuthToken()) return null;
+
       const saved = localStorage.getItem('agent_mesh_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
     }
   });
+
+
+useEffect(() => {
+  const checkAuth = () => {
+    if (currentScreen === 'app' && !getValidAuthToken()) {
+      setUser(null);
+      setIsAuthOpen(false);
+      setActiveChatId(null);
+      setChats([]);
+      setCurrentScreen('landing');
+    }
+  };
+
+  const interval = setInterval(checkAuth, 15000);
+
+  return () => clearInterval(interval);
+}, [currentScreen]);
+
   useEffect(() => {
-    let cancelled = false;
+     if (currentScreen !== 'app' || !getValidAuthToken()) {
+       return;
+     }
+
+     let cancelled = false;
 
     async function loadChats() {
       try {
@@ -80,10 +151,10 @@ export default function App() {
 
     loadChats();
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+      return () => {
+        cancelled = true;
+      };
+    }, [currentScreen, user]);
 
 
   const [chats, setChats] = useState([]);
@@ -149,10 +220,18 @@ export default function App() {
     setCurrentScreen('app');
   };
 
-  const handleStartBuilding = () => {
-    setViewMode('workspace');
-    setCurrentScreen('app');
-  };
+ const handleStartBuilding = () => {
+   const token = getValidAuthToken();
+
+   if (!token) {
+     setAuthMode('signup');
+     setIsAuthOpen(true);
+     return;
+   }
+
+   setViewMode('workspace');
+   setCurrentScreen('app');
+ };
 
   const handleBackToLanding = () => {
     setCurrentScreen('landing');

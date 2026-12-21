@@ -3,10 +3,15 @@ package com.agentmesh.agent_mesh.Service;
 import com.agentmesh.agent_mesh.DTO.ChatMsgReq;
 import com.agentmesh.agent_mesh.Model.ChatMemory;
 import com.agentmesh.agent_mesh.Model.ChatMsg;
+import com.agentmesh.agent_mesh.Model.User;
 import com.agentmesh.agent_mesh.Repo.ChatMsgRepo;
 import com.agentmesh.agent_mesh.Repo.ChatRepo;
+import com.agentmesh.agent_mesh.Repo.UserRepo;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,42 +21,89 @@ public class ChatService {
 
     private final ChatRepo chatRepo;
     private final ChatMsgRepo chatMsgRepo;
+    private final UserRepo userRepo;
 
-    public ChatService(ChatRepo chatRepo, ChatMsgRepo chatMsgRepo) {
+    public ChatService(
+            ChatRepo chatRepo,
+            ChatMsgRepo chatMsgRepo,
+            UserRepo userRepo) {
+
         this.chatRepo = chatRepo;
         this.chatMsgRepo = chatMsgRepo;
+        this.userRepo = userRepo;
     }
 
-    @Transactional(readOnly = true)
-    public List<ChatMemory> getAllChats() {
-        return chatRepo.findAllByOrderByUpdatedAtDesc();
-    }
-
-    @Transactional(readOnly = true)
-    public ChatMemory getChat(Long id) {
-        return chatRepo.findById(id)
+    private User getUser(String email) {
+        return userRepo.findByEmail(email)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Chat not found: " + id));
+                        new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "User not found"));
     }
 
-    public ChatMemory createChat(String title, String agentId) {
-        String safeTitle = (title == null || title.isBlank())
-                ? "New Chat" : title.trim();
+    private ChatMemory getOwnedChat(Long id, Long ownerId) {
+        return chatRepo.findByIdAndOwner_Id(id, ownerId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Chat not found"));
+    }
 
-        return chatRepo.save(new ChatMemory(safeTitle, agentId));
+    @Transactional(readOnly = true)
+    public List<ChatMemory> getAllChats(String email) {
+
+        User user = getUser(email);
+
+        return chatRepo.findByOwner_IdOrderByUpdatedAtDesc(
+                user.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public ChatMemory getChat(Long id, String email) {
+
+        User user = getUser(email);
+
+        return getOwnedChat(id, user.getId());
     }
 
     @Transactional
-    public ChatMsg addMessage(Long chatId, ChatMsgReq request) {
-        if (request.content() == null || request.content().isBlank()) {
-            throw new IllegalArgumentException("Message content cannot be empty");
+    public ChatMemory createChat(
+            String title,
+            String agentId,
+            String email) {
+
+        User user = getUser(email);
+
+        String safeTitle = (title == null || title.isBlank())
+                ? "New Chat" : title.trim();
+
+        ChatMemory chat = new ChatMemory(safeTitle, agentId);
+
+        chat.setOwner(user);
+
+        return chatRepo.save(chat);
+    }
+
+    @Transactional
+    public ChatMsg addMessage(
+            Long chatId,
+            ChatMsgReq request,
+            String email) {
+
+        User user = getUser(email);
+
+        if (request.content() == null ||
+                request.content().isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Message content cannot be empty");
         }
 
-        ChatMemory chat = chatRepo.findById(chatId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Chat not found: " + chatId));
+        ChatMemory chat = getOwnedChat(chatId, user.getId());
 
         ChatMsg message = new ChatMsg();
+
         message.setConversation(chat);
         message.setSender(request.sender());
         message.setAgentId(request.agentId());
@@ -61,16 +113,20 @@ public class ChatService {
         message.setContent(request.content());
 
         ChatMsg saved = chatMsgRepo.save(message);
+
         chat.setUpdatedAt(LocalDateTime.now());
+
         chatRepo.save(chat);
 
         return saved;
     }
 
-    public void deleteChat(Long id) {
-        ChatMemory chat = chatRepo.findById(id)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Chat not found: " + id));
+    @Transactional
+    public void deleteChat(Long id, String email) {
+
+        User user = getUser(email);
+
+        ChatMemory chat = getOwnedChat(id, user.getId());
 
         chatRepo.delete(chat);
     }

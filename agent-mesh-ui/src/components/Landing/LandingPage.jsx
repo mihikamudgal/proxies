@@ -36,7 +36,7 @@ export default function LandingPage({
       />
 
       <main className="landing-main-content">
-        <LandingHero onStartBuilding={onStartBuilding} />
+        <LandingHero onOpenSignup={onOpenSignup} />
 
         <LandingSections />
 

@@ -4,7 +4,9 @@ import com.agentmesh.agent_mesh.DTO.ChatMsgReq;
 import com.agentmesh.agent_mesh.Model.ChatMemory;
 import com.agentmesh.agent_mesh.Model.ChatMsg;
 import com.agentmesh.agent_mesh.Service.ChatService;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,34 +23,60 @@ public class ChatController {
     }
 
     @GetMapping
-    public List<ChatMemory> getAllChats() {
-        return chatService.getAllChats();
+    public List<ChatMemory> getAllChats(
+            Authentication authentication) {
+
+        return chatService.getAllChats(
+                authentication.getName());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ChatMemory createChat(@RequestBody CreateChatRequest request) {
-        return chatService.createChat(request.title(), request.agentId());
+    public ChatMemory createChat(
+            @RequestBody CreateChatRequest request,
+            Authentication authentication) {
+
+        return chatService.createChat(
+                request.title(),
+                request.agentId(),
+                authentication.getName());
     }
 
     @GetMapping("/{id}")
-    public ChatMemory getChat(@PathVariable Long id) {
-        return chatService.getChat(id);
+    public ChatMemory getChat(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        return chatService.getChat(
+                id,
+                authentication.getName());
     }
 
     @PostMapping("/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public ChatMsg addMessage(
             @PathVariable Long id,
-            @RequestBody ChatMsgReq request) {
-        return chatService.addMessage(id, request);
+            @RequestBody ChatMsgReq request,
+            Authentication authentication) {
+
+        return chatService.addMessage(
+                id,
+                request,
+                authentication.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteChat(@PathVariable Long id) {
-        chatService.deleteChat(id);
+    public void deleteChat(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        chatService.deleteChat(
+                id,
+                authentication.getName());
     }
 
-    public record CreateChatRequest(String title, String agentId) {}
+    public record CreateChatRequest(
+            String title,
+            String agentId) {}
 }

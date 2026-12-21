@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 
-export default function LandingHero({ onStartBuilding }) {
+export default function LandingHero({ onOpenSignup }) {
   return (
     <header className="landing-hero-section">
       <h1 className="hero-brand-wordmark">the interns.</h1>
@@ -16,7 +16,11 @@ export default function LandingHero({ onStartBuilding }) {
         A team of AI agents that works behind the scenes to get things done.
       </p>
 
-      <button type="button" className="btn btn-primary" onClick={onStartBuilding}>
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={onOpenSignup}
+      >
         <span>Start Building</span>
         <ArrowRight size={16} strokeWidth={2} className="btn-arrow" />
       </button>
