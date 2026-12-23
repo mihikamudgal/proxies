@@ -42,7 +42,7 @@ export default function SettingsModal({ isOpen, onClose, onStatusRefresh }) {
           <div className="settings-title-group">
             <Sliders size={18} className="settings-icon" />
             <div>
-              <h2 id="settings-modal-title">the interns. Configuration</h2>
+              <h2 id="settings-modal-title">proxies. Configuration</h2>
               <p>Manage agent orchestration, backend connectivity, and local models</p>
             </div>
           </div>
@@ -113,7 +113,9 @@ export default function SettingsModal({ isOpen, onClose, onStatusRefresh }) {
                     <span>{pingTesting ? 'Testing...' : 'Test Connection'}</span>
                   </button>
                 </div>
-                <span className="field-hint">Default: `http://localhost:8080` running Spring Boot 3.3.2</span>
+                <span className="field-hint">
+    Default: {BACKEND_URL}
+</span>
               </div>
 
               {pingResult && (
@@ -131,7 +133,7 @@ export default function SettingsModal({ isOpen, onClose, onStatusRefresh }) {
                       <AlertCircle size={16} />
                       <div>
                         <strong>Spring Boot is currently offline or unreachable ({pingResult.error})</strong>
-                        <p>the interns. UI is running in simulated local mode with interactive agents.</p>
+                        <p>proxies. UI is running in simulated local mode with interactive agents.</p>
                       </div>
                     </>
                   )}

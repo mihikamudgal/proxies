@@ -19,7 +19,7 @@ export default function LandingFooter({
       <div className="landing-footer-inner">
         <div className="footer-brand">
           <InternsLogo size={16} />
-          <span>the interns.</span>
+          <span>proxies.</span>
         </div>
 
         <div className="footer-links">

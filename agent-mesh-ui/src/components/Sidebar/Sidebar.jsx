@@ -32,7 +32,7 @@ export default function Sidebar({
             <InternsLogo size={22} />
           </div>
           <div className="brand-text">
-            <h2>the interns.</h2>
+            <h2>proxies.</h2>
           </div>
         </div>
       </div>

@@ -434,7 +434,7 @@ useEffect(() => {
       return;
     }
 
-    let markdown = '# the interns. - ' + activeChat.title + '\nExported on ' + new Date().toLocaleString() + '\n\n---\n\n';
+    let markdown = '# proxies. - ' + activeChat.title + '\nExported on ' + new Date().toLocaleString() + '\n\n---\n\n';
     activeChat.messages.forEach(m => {
       const sender = m.sender === 'user' ? 'User' : (m.agentName || 'AI Agent');
       markdown += '### ' + sender + ' (' + m.timestamp + ')\n\n' + m.text + '\n\n';

@@ -45,7 +45,7 @@ export default function ChatInput({
           ref={textareaRef}
           className="prompt-textarea"
           rows={1}
-          placeholder="Ask the interns. anything, assign tasks, or request code..."
+          placeholder="Ask proxies. anything, assign tasks, or request code..."
           value={inputVal}
           onChange={(e) => setInputVal(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -105,7 +105,7 @@ export default function ChatInput({
               className={"send-orb-btn " + (inputVal.trim() && !loading ? 'ready' : '')}
               onClick={handleSubmit}
               disabled={loading || !inputVal.trim()}
-              title="Send to the interns. (Enter)"
+              title="Send to proxies. (Enter)"
             >
               <ArrowUp size={18} strokeWidth={2.5} />
             </button>

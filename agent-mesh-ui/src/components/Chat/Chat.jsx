@@ -30,7 +30,7 @@ export default function Chat({
               className="model-select-clean"
               aria-label="Select agent"
             >
-              <option value="auto">the interns. Orchestrator (Auto)</option>
+              <option value="auto">proxies. Orchestrator (Auto)</option>
               {agents.map(a => (
                 <option key={a.id} value={a.id}>{a.name} — {a.role}</option>
               ))}
@@ -40,7 +40,7 @@ export default function Chat({
           <div className="mesh-status-indicator">
             <span className={"status-pip " + (backendStatus.connected ? 'active' : 'simulated')} />
             <span className="status-label">
-              {backendStatus.connected ? 'Connected: :8080' : 'the interns. (Local)'}
+              {backendStatus.connected ? 'Connected: :8080' : 'proxies. (Local)'}
             </span>
           </div>
         </div>

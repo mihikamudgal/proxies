@@ -60,7 +60,7 @@ export default function Message({ message, onOpenFileInWorkspace }) {
                 color: resolvedAgentColor
               }}
             >
-              {message.agentRole || 'the interns.'}
+              {message.agentRole || 'proxies.'}
             </span>
           )}
 

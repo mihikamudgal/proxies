@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 export default function LandingHero({ onOpenSignup }) {
   return (
     <header className="landing-hero-section">
-      <h1 className="hero-brand-wordmark">the interns.</h1>
+      <h1 className="hero-brand-wordmark">proxies.</h1>
       <p className="hero-eyebrow-tagline">YOUR PERSONAL AI WORKFORCE</p>
 
       <div className="hero-divider" aria-hidden="true" />

@@ -98,7 +98,7 @@ export default function MessageList({
             </div>
             <div className="message-body">
               <div className="thinking-indicator">
-                <span className="thinking-text">the interns. are executing tools &amp; synthesizing...</span>
+                <span className="thinking-text">proxies. are executing tools &amp; synthesizing...</span>
                 <div className="typing-dots">
                   <span />
                   <span />
