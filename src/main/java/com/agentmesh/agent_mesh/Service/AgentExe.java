@@ -1,62 +1,76 @@
+
 package com.agentmesh.agent_mesh.Service;
 
 import com.agentmesh.agent_mesh.Model.Agent;
-import com.agentmesh.agent_mesh.Tools.Execution;
-import com.agentmesh.agent_mesh.Tools.FileSystem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
+import java.util.stream.Collectors;
+
 @Service
 public class AgentExe {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(AgentExe.class);
+
+    private static final int MAX_MEMORY_RECORDS = 10;
+    private static final int MAX_MEMORY_CHARS = 4000;
+
     private final ChatClient chatClient;
     private final AgentPrompt agentPrompt;
     private final MemoryService memoryService;
-    //    private final FileSystem fileSystem;
-//    private final Execution execution;
     private final AgentTool agentTool;
 
-    public AgentExe( ChatClient.Builder chatClientBuilder, AgentPrompt agentprompt, MemoryService memoryService,  AgentTool agentTool ) {
+    public AgentExe(
+            ChatClient.Builder chatClientBuilder,
+            AgentPrompt agentPrompt,
+            MemoryService memoryService,
+            AgentTool agentTool
+    ) {
         this.chatClient = chatClientBuilder.build();
-        this.agentPrompt = agentprompt;
+        this.agentPrompt = agentPrompt;
         this.memoryService = memoryService;
-//        this.fileSystem = fileSystem;
-//        this.execution = execution;
         this.agentTool = agentTool;
     }
 
-    public String execute(Agent agent, String question, Object... additionalTools) {
+    public String execute(Agent agent, String question) {
 
         String memories = memoryService.getMemories(agent.getId())
                 .stream()
+                .limit(MAX_MEMORY_RECORDS)
                 .map(memory -> memory.getContent())
-                .reduce("", (a, b) -> a + "\n" + b);
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining("\n"));
+
+        if (memories.length() > MAX_MEMORY_CHARS) {
+            memories = memories.substring(0, MAX_MEMORY_CHARS);
+        }
 
         String prompt = agentPrompt.buildPrompt(
                 agent,
                 memories,
                 question
         );
-        Object[] baseTools = agentTool.getTools(agent.getId());
-        Object[] tools = new Object[
-                baseTools.length + additionalTools.length
-                ];
-        System.arraycopy(
-                baseTools,
-                0,
-                tools,
-                0,
-                baseTools.length
+
+        Object[] tools = agentTool.getTools(agent.getId());
+
+        log.info(
+                "Agent execution | Agent ID: {} | Prompt chars: {} | Memory chars: {} | Tool objects: {}",
+                agent.getId(),
+                prompt.length(),
+                memories.length(),
+                tools.length
         );
-        System.arraycopy(
-                additionalTools,
-                0,
-                tools,
-                baseTools.length,
-                additionalTools.length
-        );
-        return chatClient.prompt(prompt)
-                .tools(tools)
-                .call()
-                .content();
+
+        var request = chatClient.prompt(prompt);
+
+        if (tools.length > 0) {
+            request.tools(tools);
+        }
+
+        return request.call().content();
     }
 }

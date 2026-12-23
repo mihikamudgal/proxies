@@ -1,36 +1,36 @@
+
 package com.agentmesh.agent_mesh.Service;
 
-import com.agentmesh.agent_mesh.Tools.Execution;
 import com.agentmesh.agent_mesh.Tools.FileSystem;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AgentTool {
+
     private final FileSystem fileSystem;
-    private final Execution execution;
-       public AgentTool(FileSystem fileSystem, Execution execution) {
+
+    public AgentTool(FileSystem fileSystem) {
         this.fileSystem = fileSystem;
-        this.execution = execution;
-          }
+    }
 
     public Object[] getTools(String agentId) {
 
-        if (agentId.equals("software-agent")) {
-            return new Object[]{
-                    fileSystem,
-                    execution
-            };
-        }
-        if (agentId.equals("designer-agent")) {
+        if ("software-agent".equals(agentId)) {
             return new Object[]{
                     fileSystem
             };
         }
-        if (agentId.equals("ops-agent")) {
+
+        if ("designer-agent".equals(agentId)) {
             return new Object[]{
-                    execution
+                    fileSystem
             };
         }
+
+        if ("ops-agent".equals(agentId)) {
+            return new Object[]{};
+        }
+
         return new Object[]{};
     }
 }

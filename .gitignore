@@ -34,3 +34,14 @@ build/
 
 .env
 .env.local
+
+.env.*
+!.env.example
+
+.idea/
+
+node_modules/
+dist/
+
+user-*/
+workspaces/
