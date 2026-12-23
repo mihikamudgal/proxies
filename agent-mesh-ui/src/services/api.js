@@ -1,7 +1,4 @@
-const BACKEND_URL = "http://localhost:8080";
-
-
-const AUTH_URL = "http://localhost:8080/api/auth";
+import { BACKEND_URL, AUTH_URL } from "./config";
 
 
 function getAuthToken() {

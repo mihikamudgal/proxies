@@ -9,7 +9,7 @@ import {
 import InternsLogo from '../Common/InternsLogo';
 import './Auth.css';
 
-const AUTH_URL = 'http://localhost:8080/api/auth';
+import { AUTH_URL } from "../../services/config";
 
 export default function AuthModal({
   isOpen,

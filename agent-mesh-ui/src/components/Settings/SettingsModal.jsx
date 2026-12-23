@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { X, Server, Cpu, Network, Folder, CheckCircle2, AlertCircle, RefreshCw, Terminal, Sliders } from 'lucide-react';
 import { checkBackendStatus } from '../../services/api';
+import { BACKEND_URL } from "../../services/config";
 
 export default function SettingsModal({ isOpen, onClose, onStatusRefresh }) {
   const [activeTab, setActiveTab] = useState('server');
-  const [backendUrl, setBackendUrl] = useState('http://localhost:8080');
+  const [backendUrl, setBackendUrl] = useState(BACKEND_URL);
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434');
   const [selectedModel, setSelectedModel] = useState('qwen3:4b');
   const [workspacePath, setWorkspacePath] = useState('C:/Users/KIIT/Downloads/agent-mesh/agent-mesh');
