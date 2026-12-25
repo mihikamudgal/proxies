@@ -1,29 +1,40 @@
-import { ArrowRight } from 'lucide-react';
+import heroDashboard from '../../assets/landing/hero-dashboard.jpg';
 
-export default function LandingHero({ onOpenSignup }) {
+export default function LandingHero() {
   return (
     <header className="landing-hero-section">
-      <h1 className="hero-brand-wordmark">proxies.</h1>
-      <p className="hero-eyebrow-tagline">YOUR PERSONAL AI WORKFORCE</p>
+      <div className="hero-content">
+        <div className="hero-text-glow" aria-hidden="true" />
 
-      <div className="hero-divider" aria-hidden="true" />
+        <p className="hero-brand-wordmark" aria-label="proxies">
+          proxies.
+        </p>
 
-      <h2 className="hero-big-title">
-        You assign. <em>They figure it out.</em>
-      </h2>
+        <p className="hero-eyebrow-tagline">Your team that never clocks out</p>
 
-      <p className="hero-description">
-        A team of AI agents that works behind the scenes to get things done.
-      </p>
+        <div className="hero-divider" aria-hidden="true" />
 
-      <button
-        type="button"
-        className="btn btn-primary"
-        onClick={onOpenSignup}
-      >
-        <span>Start Building</span>
-        <ArrowRight size={16} strokeWidth={2} className="btn-arrow" />
-      </button>
+        <h1 className="hero-big-title">
+          You assign. <em>They figure it out.</em>
+        </h1>
+
+        <p className="hero-description">
+          Big ideas deserve more than one brain.
+        </p>
+      </div>
+
+      <div className="hero-visual-wrap">
+        <div className="hero-visual-glow" aria-hidden="true" />
+        <img
+          src={heroDashboard}
+          alt="Proxies workspace showing active multi-agent pipelines"
+          width={1024}
+          height={335}
+          className="hero-visual-img"
+          fetchPriority="high"
+          decoding="sync"
+        />
+      </div>
     </header>
   );
 }

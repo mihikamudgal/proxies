@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 import InternsLogo from '../Common/InternsLogo';
 
 const NAV_ITEMS = [
+  { label: 'About', href: '#about' },
   { label: 'Features', href: '#features' },
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'AI Agents', href: '#ai-agents' }
+  { label: 'How it works', href: '#how-it-works' }
 ];
 
 export default function LandingNavbar({
+  isScrolled,
   onOpenLogin,
   onOpenSignup,
   onEnterWorkspace,
@@ -27,65 +28,65 @@ export default function LandingNavbar({
   };
 
   return (
-    <nav className="landing-navbar" aria-label="Primary">
+    <nav
+      className={`landing-navbar${isScrolled ? ' is-scrolled' : ''}`}
+      aria-label="Primary"
+    >
       <div className="landing-nav-inner">
-        {/* Left-most Robot Icon + Desktop Navigation Links */}
-        <div className="landing-nav-left-group">
-          <button
-            type="button"
-            className="landing-nav-robot-btn"
-            onClick={onScrollToTop}
-            aria-label="Scroll to top"
-            title="Scroll to top"
-          >
-            <InternsLogo size={40} />
-          </button>
+        <button
+          type="button"
+          className="landing-nav-brand"
+          onClick={onScrollToTop}
+          aria-label="proxies — scroll to top"
+        >
+          <InternsLogo size={36} />
+          <span className="landing-nav-brand-text">proxies</span>
+        </button>
 
-          <div className="landing-nav-left">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="landing-nav-link"
-                onClick={(e) => handleNavClick(e, item.href)}
-              >
-                {item.label}
-              </a>
-            ))}
-          </div>
+        <div className="landing-nav-center">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="landing-nav-link"
+              onClick={(e) => handleNavClick(e, item.href)}
+            >
+              {item.label}
+            </a>
+          ))}
         </div>
 
-        {/* Top-Right Auth Actions (Desktop) */}
         <div className="landing-nav-right">
           {user ? (
             <button
               type="button"
-              className="btn btn-primary btn-sm"
+              className="landing-btn landing-btn-primary landing-btn-sm"
               onClick={onEnterWorkspace}
             >
-              Open Workspace
+              <span>Open Workspace</span>
+              <ArrowRight size={14} strokeWidth={2} className="btn-arrow" />
             </button>
           ) : (
             <>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="landing-nav-login"
                 onClick={onOpenLogin}
               >
                 Log in
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="landing-btn landing-btn-primary landing-btn-sm"
                 onClick={onOpenSignup}
               >
-                Sign up
+                <span>Get started</span>
+                <ArrowRight size={14} strokeWidth={2} className="btn-arrow" />
               </button>
             </>
           )}
         </div>
 
-        {/* Mobile Menu Toggle */}
         <button
           type="button"
           className="landing-mobile-menu-btn"
@@ -97,7 +98,6 @@ export default function LandingNavbar({
         </button>
       </div>
 
-      {/* Mobile Dropdown Menu */}
       {menuOpen && (
         <div className="landing-mobile-drawer">
           {NAV_ITEMS.map((item) => (
@@ -113,19 +113,20 @@ export default function LandingNavbar({
           {user ? (
             <button
               type="button"
-              className="btn btn-primary btn-sm mobile-auth-btn"
+              className="landing-btn landing-btn-primary landing-btn-sm mobile-auth-btn"
               onClick={() => {
                 setMenuOpen(false);
                 onEnterWorkspace?.();
               }}
             >
-              Open Workspace
+              <span>Open Workspace</span>
+              <ArrowRight size={14} strokeWidth={2} className="btn-arrow" />
             </button>
           ) : (
             <div className="mobile-auth-actions">
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
+                className="landing-btn landing-btn-secondary landing-btn-sm"
                 onClick={() => {
                   setMenuOpen(false);
                   onOpenLogin?.();
@@ -135,13 +136,14 @@ export default function LandingNavbar({
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="landing-btn landing-btn-primary landing-btn-sm"
                 onClick={() => {
                   setMenuOpen(false);
                   onOpenSignup?.();
                 }}
               >
-                Sign up
+                <span>Get started</span>
+                <ArrowRight size={14} strokeWidth={2} className="btn-arrow" />
               </button>
             </div>
           )}

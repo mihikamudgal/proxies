@@ -2,7 +2,7 @@ import InternsLogo from '../Common/InternsLogo';
 
 export default function LandingFooter({
   onOpenLogin,
-  onOpenSignup,
+  onScrollToTop,
   onEnterWorkspace,
   user
 }) {
@@ -17,22 +17,32 @@ export default function LandingFooter({
   return (
     <footer className="landing-footer-wrapper">
       <div className="landing-footer-inner">
-        <div className="footer-brand">
-          <InternsLogo size={16} />
-          <span>proxies.</span>
+        <div className="footer-brand-group">
+          <button
+            type="button"
+            className="footer-brand"
+            onClick={onScrollToTop}
+            aria-label="proxies — back to top"
+          >
+            <InternsLogo size={28} />
+            <span className="footer-brand-text">proxies</span>
+          </button>
+          <p className="footer-tagline">Intelligence, multiplied.</p>
         </div>
 
-        <div className="footer-links">
+        <nav className="footer-links" aria-label="Footer">
+          <a href="#about" onClick={(e) => scrollToSection(e, '#about')}>
+            About
+          </a>
           <a href="#features" onClick={(e) => scrollToSection(e, '#features')}>
             Features
           </a>
-          <a href="#how-it-works" onClick={(e) => scrollToSection(e, '#how-it-works')}>
-            How It Works
+          <a
+            href="#how-it-works"
+            onClick={(e) => scrollToSection(e, '#how-it-works')}
+          >
+            How it works
           </a>
-          <a href="#ai-agents" onClick={(e) => scrollToSection(e, '#ai-agents')}>
-            AI Agents
-          </a>
-
           {user ? (
             <button
               type="button"
@@ -42,24 +52,19 @@ export default function LandingFooter({
               Open Workspace
             </button>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="footer-action-link"
-              >
-                Log in
-              </button>
-              <button
-                type="button"
-                onClick={onOpenSignup}
-                className="footer-action-link"
-              >
-                Sign up
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="footer-action-link"
+            >
+              Log in
+            </button>
           )}
-        </div>
+        </nav>
+
+        <p className="footer-copyright">
+          © 2026 Proxies. All rights reserved.
+        </p>
       </div>
     </footer>
   );
